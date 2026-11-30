@@ -10,7 +10,7 @@
 #
 # El tutorial completo está en el repositorio del curso: tutoriales/04-docker.md
 
-name: ajedrez-contra-maquina 
+name: ajedrez-contra-maquina
 
 services:
   db:

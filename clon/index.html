@@ -1,19 +1,64 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Recreación · Inicio</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <header>
-      <!-- Tu marca, no la del sitio original -->
-    </header>
-    <main>
-      <!-- Pantalla 1 de 3 -->
-    </main>
-    <footer></footer>
-    <script src="./main.js"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rey Azul Ajedrez</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+  <b onclick="show('home')">♞ Rey Azul</b>
+  <div><span onclick="show('home')">Inicio</span><span onclick="show('modes')">Modos de juego</span></div>
+</nav>
+
+<!-- Pantalla 1: inicio -->
+<section id="home">
+  <div>
+    <h1>Ajedrez con sangre azul</h1>
+    <p>Un tablero gratuito, sin publicidad y sin cuentas. Elige tu rival y mueve la primera pieza.</p>
+    <button class="cta" onclick="show('modes')">Elegir modo de juego</button>
+  </div>
+  <div class="deco">♞</div>
+  <div class="info">
+    <div><b>Sin registro</b>Entras y juegas.</div>
+    <div><b>Contra la máquina</b>Un rival que responde al instante.</div>
+    <div><b>En línea por sala</b>Comparte un código con tu rival.</div>
+  </div>
+</section>
+
+<!-- Pantalla 2: modos -->
+<section id="modes" hidden>
+  <h2>¿Cómo quieres jugar?</h2>
+  <div class="cards">
+    <div class="card">
+      <h2>Contra la máquina</h2>
+      <p>Juegas con blancas contra un rival que captura piezas y busca el jaque.</p>
+      <button class="cta" onclick="start('cpu')">Jugar</button>
+    </div>
+    <div class="card">
+      <h2>En línea</h2>
+      <p>Escribe el mismo código de sala en dos pestañas y elige color distinto en cada una.</p>
+      <input id="room" placeholder="Código de sala" value="sala1">
+      <div class="row">
+        <button class="cta" onclick="start('online','w',$('#room').value)">Blancas</button>
+        <button class="cta" onclick="start('online','b',$('#room').value)">Negras</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Pantalla 3: tablero -->
+<section id="game" hidden>
+  <div id="board"></div>
+  <div id="panel">
+    <div id="info"></div>
+    <div id="log"></div>
+    <button onclick="show('modes')">Salir al menú</button>
+  </div>
+</section>
+
+<script src="app.js"></script>
+</body>
 </html>
