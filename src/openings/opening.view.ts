@@ -1,5 +1,5 @@
 // src/openings/opening.view.ts
-import type { Opening } from './opening.modelt.ts';
+import type { Opening } from './opening.model.ts';
 
 export function renderOpeningTags(container: HTMLElement, openings: Opening[]): void {
   container.replaceChildren(

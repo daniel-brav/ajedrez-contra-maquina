@@ -1,6 +1,6 @@
 // Repositorio SQL de la funcionalidad "openings" con consultas parametrizadas.
 import type { Pool } from '../shared/db.ts';
-import type { Opening } from './opening.modelt.ts';
+import type { Opening } from './opening.model.ts';
 
 type OpeningRow = {
   id: number;
