@@ -1,5 +1,5 @@
-// Punto de entrada del frontend. Solo arranca las pantallas de cada funcionalidad;
-// la lógica de cada una vive en su propia carpeta (src/tasks, src/sales, src/products…).
-import { startTaskView } from '../../tasks/task.view.ts';
+// Punto de entrada del frontend de Rey Azul.
+// Arranca las pantallas desde sus carpetas de funcionalidad (Screaming Architecture).
+import { startGameView } from '../../games/game.view.ts';
 
-startTaskView();
+startGameView();
