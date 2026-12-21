@@ -1,42 +1,112 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Mi producto · proyecto de Lenguaje de Programación" />
-    <title>Mi producto</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <header class="site-header">
-      <h1>Mi producto</h1>
-      <p>Plantilla de ejemplo. Reemplaza esta pantalla por la de tu producto.</p>
-    </header>
 
-    <main>
-      <section aria-labelledby="new-task-title">
-        <h2 id="new-task-title">Nueva tarea</h2>
-        <form id="task-form" novalidate>
-          <label for="task-title">Título</label>
-          <div class="row">
-            <input id="task-title" name="title" type="text" maxlength="120" required autocomplete="off" />
-            <button type="submit">Agregar</button>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Rey Azul · Ajedrez contra la máquina en la web" />
+  <title>Rey Azul · Ajedrez contra la máquina</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+  <header class="site-header">
+    <h1>Rey Azul</h1>
+    <p>Ajedrez web contra la máquina, directo al tablero y sin distracciones.</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="new-game-title">
+      <h2 id="new-game-title">Nueva partida contra la máquina</h2>
+      <form id="game-form" novalidate>
+        <input id="game-player-id" name="playerId" type="hidden" value="1" />
+
+        <div class="row">
+          <div class="field">
+            <label for="game-color">Color</label>
+            <select id="game-color" name="playerColor">
+              <option value="white">Blancas</option>
+              <option value="black">Negras</option>
+            </select>
           </div>
-          <p id="form-error" class="error" role="alert"></p>
-        </form>
-      </section>
 
-      <section aria-labelledby="list-title">
-        <h2 id="list-title">Tareas <span id="task-count" class="count"></span></h2>
-        <ul id="task-list" class="task-list"></ul>
-        <p id="empty-state" class="muted" hidden>Todavía no hay tareas.</p>
-      </section>
-    </main>
+          <div class="field">
+            <label for="game-difficulty">Dificultad IA (1-8)</label>
+            <input id="game-difficulty" name="aiDifficulty" type="number" min="1" max="8" value="3" required />
+          </div>
 
-    <footer class="site-footer">
-      <p>Lenguaje de Programación · 2026</p>
-    </footer>
+          <div class="field">
+            <label for="game-time-control">Control de tiempo</label>
+            <input id="game-time-control" name="timeControl" type="text" value="10+0" maxlength="32" required />
+          </div>
+        </div>
 
-    <script type="module" src="./main.ts"></script>
-  </body>
+        <div class="actions">
+          <button type="submit">Crear partida</button>
+        </div>
+        <p id="form-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="games-title">
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <h2 id="games-title">Partidas recientes <span id="game-count" class="count"></span></h2>
+        <div class="actions">
+          <button id="undo-btn" type="button" class="secondary" disabled>Deshacer (Ctrl+Z)</button>
+          <button id="redo-btn" type="button" class="secondary" disabled>Rehacer (Ctrl+Y)</button>
+        </div>
+      </div>
+      <p id="history-status" class="muted" role="status" aria-live="polite"></p>
+      <div class="row" style="margin-bottom: 12px;">
+        <input id="game-lookup-input" type="search"
+          placeholder="Buscar partida por código exacto (ej.: GAME-1) con HashTable..."
+          aria-label="Buscar partida por código" />
+        <button id="game-lookup-btn" type="button" class="secondary">Buscar O(1)</button>
+      </div>
+      <p id="lookup-result" class="muted" role="status" aria-live="polite"></p>
+      <p id="status-banner" class="muted" role="status"></p>
+      <ul id="game-list" class="task-list"></ul>
+      <p id="empty-state" class="muted" hidden>Todavía no hay partidas registradas.</p>
+    </section>
+
+    <section aria-labelledby="queue-title">
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <h2 id="queue-title">Cola de análisis del motor (PriorityQueue) <span id="queue-count" class="count">(0)</span>
+        </h2>
+        <button id="process-queue-btn" type="button" class="secondary" disabled>Procesar siguiente turno</button>
+      </div>
+      <p id="queue-status" class="muted" role="status" aria-live="polite">Sin análisis pendientes.</p>
+    </section>
+
+    <section aria-labelledby="csv-title">
+      <h2 id="csv-title">Importar / Exportar CSV y respaldo JSON</h2>
+      <div class="actions" style="margin-bottom: 12px;">
+        <a href="/api/games/export.csv" download="rey-azul-partidas.csv">
+          <button type="button" class="secondary">Exportar CSV</button>
+        </a>
+        <a href="/api/games/backup" download="rey-azul-backup.json">
+          <button type="button" class="secondary">Descargar respaldo JSON</button>
+        </a>
+      </div>
+      <div class="row" style="align-items: center;">
+        <input id="csv-file-input" type="file" accept=".csv,text/csv" aria-label="Archivo CSV de partidas" />
+        <button id="csv-import-btn" type="button">Importar CSV</button>
+      </div>
+      <p id="csv-status" class="muted" role="status" aria-live="polite"></p>
+      <ul id="csv-errors" class="error"></ul>
+    </section>
+
+    <section aria-labelledby="activity-title">
+      <h2 id="activity-title">Historial de sesión (Lista doblemente enlazada)</h2>
+      <ul id="activity-list" class="task-list"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Rey Azul · Lenguaje de Programación · 2026</p>
+  </footer>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+
 </html>
