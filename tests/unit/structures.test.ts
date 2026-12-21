@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { DoublyLinkedList } from '../../src/shared/structures/linked-list.ts';
 import { PriorityQueue, Queue } from '../../src/shared/structures/queue.ts';
+import { HashTable } from '../../src/shared/structures/hash-table.ts';
 
 describe('DoublyLinkedList (H3.1)', () => {
   it('append y prepend agregan al final y al inicio', () => {
@@ -124,5 +125,41 @@ describe('Queue (H3.3)', () => {
       expect(current).toBeGreaterThanOrEqual(previous);
       previous = current;
     }
+  });
+});
+
+describe('HashTable (H3.4)', () => {
+  it('set y get guardan y recuperan por clave', () => {
+    const table = new HashTable<{ timeControl: string; aiDifficulty: number }>();
+    table.set('GAME-1', { timeControl: '10+0', aiDifficulty: 3 });
+    table.set('GAME-2', { timeControl: '5+3', aiDifficulty: 6 });
+
+    expect(table.size).toBe(2);
+    expect(table.has('GAME-1')).toBe(true);
+    expect(table.has('GAME-99')).toBe(false);
+    expect(table.get('GAME-1')).toEqual({ timeControl: '10+0', aiDifficulty: 3 });
+
+    // Actualizar una clave existente no debe duplicar ni cambiar size
+    table.set('GAME-1', { timeControl: '15+10', aiDifficulty: 7 });
+    expect(table.size).toBe(2);
+    expect(table.get('GAME-1')?.aiDifficulty).toBe(7);
+
+    // Eliminar una clave
+    expect(table.delete('GAME-2')).toBe(true);
+    expect(table.delete('GAME-2')).toBe(false);
+    expect(table.size).toBe(1);
+    expect(table.get('GAME-2')).toBeUndefined();
+  });
+
+  it('resuelve colisiones sin perder datos', () => {
+    const table = new HashTable<number>(4);
+    table.set('A', 1); // 65 % 4 = 1
+    table.set('E', 2); // 69 % 4 = 1 (colisión garantizada)
+    table.set('I', 3); // 73 % 4 = 1 (colisión garantizada)
+
+    expect(table.size).toBe(3);
+    expect(table.get('A')).toBe(1);
+    expect(table.get('E')).toBe(2);
+    expect(table.get('I')).toBe(3);
   });
 });

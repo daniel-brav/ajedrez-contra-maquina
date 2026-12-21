@@ -58,6 +58,15 @@
       </div>
       <p id="history-status" class="muted" role="status" aria-live="polite"></p>
       <p id="status-banner" class="muted" role="status"></p>
+
+      <div class="row" style="margin-bottom: 12px;">
+        <input id="game-lookup-input" type="search"
+          placeholder="Buscar partida por código exacto (ej.: GAME-1) con HashTable..."
+          aria-label="Buscar partida por código" />
+        <button id="game-lookup-btn" type="button" class="secondary">Buscar O(1)</button>
+      </div>
+      <p id="lookup-result" class="muted" role="status" aria-live="polite"></p>
+
       <ul id="game-list" class="task-list"></ul>
       <p id="empty-state" class="muted" hidden>Todavía no hay partidas registradas.</p>
     </section>
@@ -85,4 +94,3 @@
 </body>
 
 </html>
-```[cite: 26, 39]

@@ -1,5 +1,6 @@
 // Pantalla principal de la funcionalidad "games" en Rey Azul.
-// Conecta DoublyLinkedList (H3.1), UndoRedoHistory con Stack (H3.2) y PriorityQueue (H3.3) al DOM seguro.
+// Conecta DoublyLinkedList (H3.1), UndoRedoHistory con Stack (H3.2), PriorityQueue (H3.3) y HashTable (H3.4) al DOM seguro.
+import { HashTable } from '../shared/structures/hash-table.ts';
 import { DoublyLinkedList } from '../shared/structures/linked-list.ts';
 import { PriorityQueue } from '../shared/structures/queue.ts';
 import { UndoRedoHistory } from '../shared/structures/undo-redo.ts';
@@ -30,6 +31,9 @@ export function startGameView(): void {
   const difficultyInput = document.getElementById('game-difficulty') as HTMLInputElement | null;
   const timeControlInput = document.getElementById('game-time-control') as HTMLInputElement | null;
   const formError = document.getElementById('form-error');
+  const lookupInput = document.getElementById('game-lookup-input') as HTMLInputElement | null;
+  const lookupBtn = document.getElementById('game-lookup-btn') as HTMLButtonElement | null;
+  const lookupResult = document.getElementById('lookup-result');
   const list = document.getElementById('game-list');
   const count = document.getElementById('game-count');
   const emptyState = document.getElementById('empty-state') as HTMLParagraphElement | null;
@@ -53,6 +57,9 @@ export function startGameView(): void {
 
   // H3.3: cola de prioridad para procesar análisis del motor (1 = IA alta >= 6, 2 = normal, 3 = baja).
   const engineQueue = new PriorityQueue<EngineTask>();
+
+  // H3.4: índice en O(1) por código exacto (ej. "GAME-1").
+  const gameIndex = new HashTable<Game>();
 
   function pushActivity(message: string): void {
     activityTrail.prepend(message);
@@ -90,6 +97,11 @@ export function startGameView(): void {
   }
 
   function render(): void {
+    gameIndex.clear();
+    for (const game of games) {
+      gameIndex.set(`GAME-${game.id}`, game);
+    }
+
     if (list) {
       list.replaceChildren(
         ...games.map((game) => {
@@ -246,6 +258,19 @@ export function startGameView(): void {
       }
     });
   }
+
+  lookupBtn?.addEventListener('click', () => {
+    if (!lookupInput || !lookupResult) return;
+    const key = lookupInput.value.trim().toUpperCase();
+    if (!key) {
+      lookupResult.textContent = 'Escribe un código, por ejemplo GAME-1.';
+      return;
+    }
+    const found = gameIndex.get(key);
+    lookupResult.textContent = found
+      ? `Encontrada en O(1): GAME-${found.id} · ${found.playerColor} vs IA Nivel ${found.aiDifficulty} (${found.timeControl})`
+      : `No existe ninguna partida con el código ${key}.`;
+  });
 
   undoBtn?.addEventListener('click', () => void handleUndo());
   redoBtn?.addEventListener('click', () => void handleRedo());
