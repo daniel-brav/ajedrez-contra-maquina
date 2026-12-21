@@ -1,17 +1,21 @@
-// Pantalla principal de la funcionalidad "games" en Rey Azul.
-// Conecta DoublyLinkedList (H3.1), UndoRedoHistory con Stack (H3.2), PriorityQueue (H3.3) y HashTable (H3.4) al DOM seguro.
+// Pantalla completa de la funcionalidad "games" en Rey Azul (Sprint 3).
+// Integra DoublyLinkedList (H3.1), UndoRedoHistory (H3.2), PriorityQueue (H3.3),
+// HashTable (H3.4) e importación CSV con errores línea por línea (H5.3).
 import { HashTable } from '../shared/structures/hash-table.ts';
 import { DoublyLinkedList } from '../shared/structures/linked-list.ts';
 import { PriorityQueue } from '../shared/structures/queue.ts';
 import { UndoRedoHistory } from '../shared/structures/undo-redo.ts';
 import { gameApi } from './game.api.ts';
-import type { CreateGameInput, Game, PieceColor } from './game.model.ts';
+import { INITIAL_FEN, type CreateGameInput, type Game, type PieceColor } from './game.model.ts';
 
 type GameAction =
   | { type: 'create'; game: Game }
   | { type: 'delete'; game: Game };
 
-type EngineTask = { label: string; priority: number };
+type EngineTask = {
+  label: string;
+  priority: number;
+};
 
 function toCreateInput(game: Game): CreateGameInput {
   return {
@@ -31,9 +35,6 @@ export function startGameView(): void {
   const difficultyInput = document.getElementById('game-difficulty') as HTMLInputElement | null;
   const timeControlInput = document.getElementById('game-time-control') as HTMLInputElement | null;
   const formError = document.getElementById('form-error');
-  const lookupInput = document.getElementById('game-lookup-input') as HTMLInputElement | null;
-  const lookupBtn = document.getElementById('game-lookup-btn') as HTMLButtonElement | null;
-  const lookupResult = document.getElementById('lookup-result');
   const list = document.getElementById('game-list');
   const count = document.getElementById('game-count');
   const emptyState = document.getElementById('empty-state') as HTMLParagraphElement | null;
@@ -41,40 +42,32 @@ export function startGameView(): void {
   const undoBtn = document.getElementById('undo-btn') as HTMLButtonElement | null;
   const redoBtn = document.getElementById('redo-btn') as HTMLButtonElement | null;
   const historyStatus = document.getElementById('history-status');
+  const activityList = document.getElementById('activity-list');
   const queueCount = document.getElementById('queue-count');
   const queueStatus = document.getElementById('queue-status');
   const processQueueBtn = document.getElementById('process-queue-btn') as HTMLButtonElement | null;
-  const activityList = document.getElementById('activity-list');
+  const lookupInput = document.getElementById('game-lookup-input') as HTMLInputElement | null;
+  const lookupBtn = document.getElementById('game-lookup-btn') as HTMLButtonElement | null;
+  const lookupResult = document.getElementById('lookup-result');
+  const csvFileInput = document.getElementById('csv-file-input') as HTMLInputElement | null;
+  const csvImportBtn = document.getElementById('csv-import-btn') as HTMLButtonElement | null;
+  const csvStatus = document.getElementById('csv-status');
+  const csvErrorsList = document.getElementById('csv-errors');
 
   let games: Game[] = [];
   let busyHistory = false;
 
+  // H3.4: tabla hash propia para buscar partidas por código ("GAME-<id>") en O(1) promedio.
+  const gameIndex = new HashTable<Game>();
+
   // H3.2: dos pilas (Stack) para deshacer (Ctrl+Z) y rehacer (Ctrl+Y).
   const history = new UndoRedoHistory<GameAction>();
 
-  // H3.1: lista doblemente enlazada para el historial cronológico de la sesión (máximo 10).
+  // H3.1: lista doblemente enlazada para el historial cronológico de acciones en la sesión.
   const activityTrail = new DoublyLinkedList<string>();
 
-  // H3.3: cola de prioridad para procesar análisis del motor (1 = IA alta >= 6, 2 = normal, 3 = baja).
+  // H3.3: cola de prioridad para procesar análisis del motor (1 = IA >= 6, 2 = normal, 3 = baja).
   const engineQueue = new PriorityQueue<EngineTask>();
-
-  // H3.4: índice en O(1) por código exacto (ej. "GAME-1").
-  const gameIndex = new HashTable<Game>();
-
-  function pushActivity(message: string): void {
-    activityTrail.prepend(message);
-    if (activityTrail.size > 10) {
-      activityTrail.removeAt(activityTrail.size - 1);
-    }
-  }
-
-  function updateHistoryControls(statusMessage?: string): void {
-    if (undoBtn) undoBtn.disabled = !history.canUndo();
-    if (redoBtn) redoBtn.disabled = !history.canRedo();
-    if (historyStatus && statusMessage !== undefined) {
-      historyStatus.textContent = statusMessage;
-    }
-  }
 
   function enqueueEngineTask(label: string, priority: number): void {
     engineQueue.enqueue({ label, priority }, priority);
@@ -93,6 +86,21 @@ export function startGameView(): void {
           ? `Siguiente en cola (prioridad ${next.priority}): ${next.label}`
           : 'Sin análisis pendientes.';
       }
+    }
+  }
+
+  function pushActivity(message: string): void {
+    activityTrail.prepend(message);
+    if (activityTrail.size > 10) {
+      activityTrail.removeAt(activityTrail.size - 1);
+    }
+  }
+
+  function updateHistoryControls(statusMessage?: string): void {
+    if (undoBtn) undoBtn.disabled = !history.canUndo();
+    if (redoBtn) redoBtn.disabled = !history.canRedo();
+    if (historyStatus && statusMessage !== undefined) {
+      historyStatus.textContent = statusMessage;
     }
   }
 
@@ -140,7 +148,6 @@ export function startGameView(): void {
     }
 
     updateHistoryControls();
-    updateQueueControls();
   }
 
   async function load(): Promise<void> {
@@ -160,8 +167,8 @@ export function startGameView(): void {
     await gameApi.remove(game.id);
     games = games.filter((g) => g.id !== game.id);
     history.record({ type: 'delete', game });
-    enqueueEngineTask(`Partida eliminada: GAME-${game.id}`, 3);
     pushActivity(`Eliminada: GAME-${game.id} (${game.timeControl})`);
+    enqueueEngineTask(`Partida eliminada: GAME-${game.id}`, 3);
     updateHistoryControls(`Eliminaste GAME-${game.id}. Pulsa Ctrl+Z para deshacer.`);
     render();
   }
@@ -240,15 +247,15 @@ export function startGameView(): void {
           playerColor,
           aiDifficulty,
           timeControl,
-          fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+          fen: INITIAL_FEN,
           pgn: '',
         });
 
         games = [created, ...games];
         history.record({ type: 'create', game: created });
+        pushActivity(`Creada: GAME-${created.id} (${created.timeControl}, IA ${created.aiDifficulty})`);
         const priority = created.aiDifficulty >= 6 ? 1 : 2;
         enqueueEngineTask(`Analizar GAME-${created.id} (IA Nivel ${created.aiDifficulty})`, priority);
-        pushActivity(`Creada: GAME-${created.id} (${created.timeControl}, IA ${created.aiDifficulty})`);
         updateHistoryControls(`Creaste GAME-${created.id}. Pulsa Ctrl+Z para deshacer.`);
         render();
       } catch (error) {
@@ -258,6 +265,17 @@ export function startGameView(): void {
       }
     });
   }
+
+  undoBtn?.addEventListener('click', () => void handleUndo());
+  redoBtn?.addEventListener('click', () => void handleRedo());
+
+  processQueueBtn?.addEventListener('click', () => {
+    const next = engineQueue.dequeue();
+    if (!next) return;
+    pushActivity(`Turno procesado (P${next.priority}): ${next.label}`);
+    updateQueueControls(`Procesado (prioridad ${next.priority}): ${next.label}`);
+    render();
+  });
 
   lookupBtn?.addEventListener('click', () => {
     if (!lookupInput || !lookupResult) return;
@@ -272,15 +290,40 @@ export function startGameView(): void {
       : `No existe ninguna partida con el código ${key}.`;
   });
 
-  undoBtn?.addEventListener('click', () => void handleUndo());
-  redoBtn?.addEventListener('click', () => void handleRedo());
+  // H5.3: importar archivo CSV desde el navegador y mostrar errores línea por línea.
+  csvImportBtn?.addEventListener('click', async () => {
+    if (!csvFileInput || !csvStatus || !csvErrorsList) return;
+    const file = csvFileInput.files?.[0];
+    if (!file) {
+      csvStatus.textContent = 'Selecciona un archivo .csv antes de importar.';
+      return;
+    }
 
-  processQueueBtn?.addEventListener('click', () => {
-    const next = engineQueue.dequeue();
-    if (!next) return;
-    pushActivity(`Turno procesado (P${next.priority}): ${next.label}`);
-    updateQueueControls(`Procesado (prioridad ${next.priority}): ${next.label}`);
-    render();
+    csvStatus.textContent = 'Importando CSV...';
+    csvErrorsList.replaceChildren();
+    try {
+      const text = await file.text();
+      const result = await gameApi.importCsv(text);
+      csvStatus.textContent = `Importadas: ${result.imported} partidas | Errores: ${result.totalErrors}`;
+
+      if (result.errors.length > 0) {
+        csvErrorsList.replaceChildren(
+          ...result.errors.slice(0, 20).map((err) => {
+            const li = document.createElement('li');
+            li.textContent = `Línea ${err.line}: ${err.message}`;
+            return li;
+          }),
+        );
+      }
+
+      if (result.imported > 0) {
+        pushActivity(`Importación CSV: ${result.imported} partidas cargadas`);
+        enqueueEngineTask(`Carga masiva CSV: ${result.imported} partidas`, 2);
+        await load();
+      }
+    } catch (error) {
+      csvStatus.textContent = error instanceof Error ? error.message : 'Error al importar CSV';
+    }
   });
 
   // Atajos globales: Ctrl+Z (Deshacer) y Ctrl+Y / Ctrl+Shift+Z (Rehacer).
