@@ -1,6 +1,7 @@
 // Pantalla principal de la funcionalidad "games" en Rey Azul.
-// Conecta DoublyLinkedList (H3.1) y UndoRedoHistory con Stack (H3.2) al DOM seguro.
+// Conecta DoublyLinkedList (H3.1), UndoRedoHistory con Stack (H3.2) y PriorityQueue (H3.3) al DOM seguro.
 import { DoublyLinkedList } from '../shared/structures/linked-list.ts';
+import { PriorityQueue } from '../shared/structures/queue.ts';
 import { UndoRedoHistory } from '../shared/structures/undo-redo.ts';
 import { gameApi } from './game.api.ts';
 import type { CreateGameInput, Game, PieceColor } from './game.model.ts';
@@ -8,6 +9,8 @@ import type { CreateGameInput, Game, PieceColor } from './game.model.ts';
 type GameAction =
   | { type: 'create'; game: Game }
   | { type: 'delete'; game: Game };
+
+type EngineTask = { label: string; priority: number };
 
 function toCreateInput(game: Game): CreateGameInput {
   return {
@@ -34,6 +37,9 @@ export function startGameView(): void {
   const undoBtn = document.getElementById('undo-btn') as HTMLButtonElement | null;
   const redoBtn = document.getElementById('redo-btn') as HTMLButtonElement | null;
   const historyStatus = document.getElementById('history-status');
+  const queueCount = document.getElementById('queue-count');
+  const queueStatus = document.getElementById('queue-status');
+  const processQueueBtn = document.getElementById('process-queue-btn') as HTMLButtonElement | null;
   const activityList = document.getElementById('activity-list');
 
   let games: Game[] = [];
@@ -44,6 +50,9 @@ export function startGameView(): void {
 
   // H3.1: lista doblemente enlazada para el historial cronológico de la sesión (máximo 10).
   const activityTrail = new DoublyLinkedList<string>();
+
+  // H3.3: cola de prioridad para procesar análisis del motor (1 = IA alta >= 6, 2 = normal, 3 = baja).
+  const engineQueue = new PriorityQueue<EngineTask>();
 
   function pushActivity(message: string): void {
     activityTrail.prepend(message);
@@ -57,6 +66,26 @@ export function startGameView(): void {
     if (redoBtn) redoBtn.disabled = !history.canRedo();
     if (historyStatus && statusMessage !== undefined) {
       historyStatus.textContent = statusMessage;
+    }
+  }
+
+  function enqueueEngineTask(label: string, priority: number): void {
+    engineQueue.enqueue({ label, priority }, priority);
+    updateQueueControls();
+  }
+
+  function updateQueueControls(processedText?: string): void {
+    if (queueCount) queueCount.textContent = `(${engineQueue.size})`;
+    if (processQueueBtn) processQueueBtn.disabled = engineQueue.isEmpty();
+    if (queueStatus) {
+      if (processedText) {
+        queueStatus.textContent = processedText;
+      } else {
+        const next = engineQueue.peek();
+        queueStatus.textContent = next
+          ? `Siguiente en cola (prioridad ${next.priority}): ${next.label}`
+          : 'Sin análisis pendientes.';
+      }
     }
   }
 
@@ -99,6 +128,7 @@ export function startGameView(): void {
     }
 
     updateHistoryControls();
+    updateQueueControls();
   }
 
   async function load(): Promise<void> {
@@ -118,6 +148,7 @@ export function startGameView(): void {
     await gameApi.remove(game.id);
     games = games.filter((g) => g.id !== game.id);
     history.record({ type: 'delete', game });
+    enqueueEngineTask(`Partida eliminada: GAME-${game.id}`, 3);
     pushActivity(`Eliminada: GAME-${game.id} (${game.timeControl})`);
     updateHistoryControls(`Eliminaste GAME-${game.id}. Pulsa Ctrl+Z para deshacer.`);
     render();
@@ -203,6 +234,8 @@ export function startGameView(): void {
 
         games = [created, ...games];
         history.record({ type: 'create', game: created });
+        const priority = created.aiDifficulty >= 6 ? 1 : 2;
+        enqueueEngineTask(`Analizar GAME-${created.id} (IA Nivel ${created.aiDifficulty})`, priority);
         pushActivity(`Creada: GAME-${created.id} (${created.timeControl}, IA ${created.aiDifficulty})`);
         updateHistoryControls(`Creaste GAME-${created.id}. Pulsa Ctrl+Z para deshacer.`);
         render();
@@ -216,6 +249,14 @@ export function startGameView(): void {
 
   undoBtn?.addEventListener('click', () => void handleUndo());
   redoBtn?.addEventListener('click', () => void handleRedo());
+
+  processQueueBtn?.addEventListener('click', () => {
+    const next = engineQueue.dequeue();
+    if (!next) return;
+    pushActivity(`Turno procesado (P${next.priority}): ${next.label}`);
+    updateQueueControls(`Procesado (prioridad ${next.priority}): ${next.label}`);
+    render();
+  });
 
   // Atajos globales: Ctrl+Z (Deshacer) y Ctrl+Y / Ctrl+Shift+Z (Rehacer).
   document.addEventListener('keydown', (event) => {

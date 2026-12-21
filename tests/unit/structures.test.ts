@@ -2,6 +2,7 @@
 // Criterio de H8.1: al menos 20 pruebas unitarias en verde al final del semestre.
 import { describe, expect, it } from 'vitest';
 import { DoublyLinkedList } from '../../src/shared/structures/linked-list.ts';
+import { PriorityQueue, Queue } from '../../src/shared/structures/queue.ts';
 
 describe('DoublyLinkedList (H3.1)', () => {
   it('append y prepend agregan al final y al inicio', () => {
@@ -55,5 +56,73 @@ describe('DoublyLinkedList (H3.1)', () => {
     list.clear();
     expect(list.size).toBe(0);
     expect(list.toArray()).toEqual([]);
+  });
+});
+
+describe('Queue (H3.3)', () => {
+  it('dequeue devuelve en el mismo orden en que entraron (FIFO)', () => {
+    const queue = new Queue<string>();
+    expect(queue.isEmpty()).toBe(true);
+    expect(queue.dequeue()).toBeUndefined();
+
+    queue.enqueue('turno #1');
+    queue.enqueue('turno #2');
+    queue.enqueue('turno #3');
+
+    expect(queue.size).toBe(3);
+    expect(queue.peek()).toBe('turno #1');
+    expect(queue.dequeue()).toBe('turno #1');
+    expect(queue.dequeue()).toBe('turno #2');
+    expect(queue.dequeue()).toBe('turno #3');
+    expect(queue.isEmpty()).toBe(true);
+    expect(queue.dequeue()).toBeUndefined();
+  });
+
+  it('dequeue es O(1) con 100.000 elementos', () => {
+    const queue = new Queue<number>();
+    const total = 100_000;
+
+    const start = performance.now();
+    for (let i = 0; i < total; i++) {
+      queue.enqueue(i);
+    }
+    for (let i = 0; i < total; i++) {
+      expect(queue.dequeue()).toBe(i);
+    }
+    const elapsedMs = performance.now() - start;
+
+    expect(queue.size).toBe(0);
+    // Con nodos enlazados (O(1)) tarda decenas de ms; con Array.shift() tardaría varios segundos.
+    expect(elapsedMs).toBeLessThan(1500);
+  });
+
+  it('PriorityQueue saca primero los análisis urgentes y respeta FIFO en empates', () => {
+    const pq = new PriorityQueue<string>();
+    pq.enqueue('partida eliminada', 3);
+    pq.enqueue('partida club #1', 2);
+    pq.enqueue('análisis urgente IA nivel 8', 1);
+    pq.enqueue('partida club #2', 2);
+
+    expect(pq.peek()).toBe('análisis urgente IA nivel 8');
+    expect(pq.dequeue()).toBe('análisis urgente IA nivel 8');
+    expect(pq.dequeue()).toBe('partida club #1');
+    expect(pq.dequeue()).toBe('partida club #2');
+    expect(pq.dequeue()).toBe('partida eliminada');
+    expect(pq.isEmpty()).toBe(true);
+  });
+
+  it('PriorityQueue procesa 10.000 elementos en orden de prioridad en O(log n)', () => {
+    const pq = new PriorityQueue<number>();
+    for (let i = 0; i < 10_000; i++) {
+      const priority = (i * 7919) % 100;
+      pq.enqueue(priority, priority);
+    }
+
+    let previous = -1;
+    while (!pq.isEmpty()) {
+      const current = pq.dequeue()!;
+      expect(current).toBeGreaterThanOrEqual(previous);
+      previous = current;
+    }
   });
 });

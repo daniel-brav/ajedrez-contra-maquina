@@ -62,6 +62,15 @@
       <p id="empty-state" class="muted" hidden>Todavía no hay partidas registradas.</p>
     </section>
 
+    <section aria-labelledby="queue-title">
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <h2 id="queue-title">Cola de análisis del motor (PriorityQueue) <span id="queue-count" class="count">(0)</span>
+        </h2>
+        <button id="process-queue-btn" type="button" class="secondary" disabled>Procesar siguiente turno</button>
+      </div>
+      <p id="queue-status" class="muted" role="status" aria-live="polite">Sin análisis pendientes.</p>
+    </section>
+
     <section aria-labelledby="activity-title">
       <h2 id="activity-title">Historial de sesión (Lista doblemente enlazada)</h2>
       <ul id="activity-list" class="task-list"></ul>
@@ -76,3 +85,4 @@
 </body>
 
 </html>
+```[cite: 26, 39]
