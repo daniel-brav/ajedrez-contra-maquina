@@ -1,14 +1,21 @@
-// Arma la aplicación Express: conecta las rutas de cada funcionalidad del producto.
-// Recibe sus dependencias (el pool de la base de datos) en lugar de crearlas: así las
-// pruebas de integración pueden pasar la base de pruebas.
+// Arma la aplicación Express: conecta las rutas de cada funcionalidad de Rey Azul.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express, { type ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
+import { createEngineRepository } from '../engines/engine.repository.ts';
+import { createEngineRouter } from '../engines/engine.routes.ts';
+import { createGameRepository } from '../games/game.repository.ts';
+import { createGameRouter } from '../games/game.routes.ts';
+import { createMoveRepository } from '../moves/move.repository.ts';
+import { createMoveRouter } from '../moves/move.routes.ts';
+import { createOpeningRepository } from '../openings/opening.repository.ts';
+import { createOpeningRouter } from '../openings/opening.routes.ts';
+import { createPlayerRepository } from '../players/player.repository.ts';
+import { createPlayerRouter } from '../players/player.routers.ts';
 import type { Pool } from '../shared/db.ts';
 import { logger } from '../shared/logger.ts';
-import { createTaskRepository } from '../tasks/task.repository.ts';
-import { createTaskRouter } from '../tasks/task.routes.ts';
+import type { OperationLog } from '../shared/operation-log.ts';
 
 const webDist = path.resolve(import.meta.dirname, '../../dist/web');
 
@@ -21,7 +28,12 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   res.status(500).json({ error: 'Error interno del servidor' });
 };
 
-export function createApp({ pool }: { pool: Pool }) {
+export type AppDependencies = {
+  pool: Pool;
+  operationLog?: OperationLog;
+};
+
+export function createApp({ pool, operationLog }: AppDependencies) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -36,14 +48,17 @@ export function createApp({ pool }: { pool: Pool }) {
     res.json({ status: 'ok' });
   });
 
-  // Una línea por funcionalidad. Cuando agregues src/sales, aquí va /api/sales.
-  app.use('/api/tasks', createTaskRouter(createTaskRepository(pool)));
+  // Una línea por funcionalidad de Rey Azul (Screaming Architecture).
+  app.use('/api/games', createGameRouter(createGameRepository(pool), operationLog));
+  app.use('/api/moves', createMoveRouter(createMoveRepository(pool)));
+  app.use('/api/engines', createEngineRouter(createEngineRepository()));
+  app.use('/api/players', createPlayerRouter(createPlayerRepository(pool)));
+  app.use('/api/openings', createOpeningRouter(createOpeningRepository(pool)));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Ruta no encontrada' });
   });
 
-  // En producción el mismo servidor entrega el frontend ya construido (npm run build).
   if (existsSync(webDist)) {
     app.use(express.static(webDist));
     app.get(/^\/(?!api\/).*/, (_req, res) => {
